@@ -3,12 +3,14 @@ title: "Parlor — Party Games, Built with Claude Code"
 publishedAt: "2026-11-30"
 category: "code"
 summary: "Six real-time multiplayer party games on one Node server, built by directing teams of Claude Code agents: spec-first briefs, builders paired with adversarial checkers, and a screenshot review loop for games I couldn't playtest alone."
+tldr: "Six real-time multiplayer party games on one Node server, built with Claude Code by running teams of builder and adversarial-checker agents."
+role: "Creator: specs, design direction and agent workflows"
+timeline: "Nov 2026, platform built in about a day"
+team: "Me + Claude Code (36 agents)"
+tools: "Node.js, Socket.IO, Playwright, Claude Code"
+highlights: "6 :: multiplayer games | 36 :: agents across 4 workflows | 450+ :: tests, plus 161 screenshots reviewed"
 image: "/images/parlor/cover.jpg"
 ---
-
-# Parlor
-
-**Multiplayer party games · Built with Claude Code · Nov 2026**
 
 Parlor started because my friends and I wanted to play the games from *The Devil's Plan*, Netflix's strategy game show, ourselves. I had already built two of them as separate one-off sites. Parlor is what they grew into: one site, six games, real-time rooms you join with a 4-letter code, all running on a single free server. We've played it together, which is the whole point.
 
@@ -74,20 +76,7 @@ It's also the project where I learned to use Claude Code less like an autocomple
 
 ## How I built it with Claude Code
 
-Parlor was built with Claude Code from end to end. My role was closer to tech lead and design director than typist: I wrote the specs, set the quality bar, decided how the work was split and checked, and reviewed every round. It was iterative. My feedback changed the direction several times, and each piece of it became a rule the next round of agents had to follow.
-
-<table>
-<thead>
-<tr><th>In about a day</th><th></th></tr>
-</thead>
-<tbody>
-<tr><td>Games</td><td>2 standalone sites → <strong>6 games on one platform</strong></td></tr>
-<tr><td>Agents</td><td><strong>36</strong>, across 4 parallel workflow runs</td></tr>
-<tr><td>Tests</td><td>~50 → <strong>450+</strong></td></tr>
-<tr><td>Screenshots reviewed</td><td><strong>161</strong>, every state of every game</td></tr>
-<tr><td>Commits</td><td>68, one per game or concern</td></tr>
-</tbody>
-</table>
+Parlor was built with Claude Code from end to end. My role was closer to tech lead and design director than typist: I wrote the specs, set the quality bar, decided how the work was split and checked, and reviewed every round. It was iterative. My feedback changed the direction several times, and each piece of it became a rule the next round of agents had to follow. In about a day, two standalone game sites became a six-game platform, and the test suite grew from about 50 tests to over 450.
 
 Five things made it work.
 

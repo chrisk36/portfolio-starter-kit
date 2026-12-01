@@ -63,12 +63,14 @@ export default function SpaceDecor() {
         group.add(p)
         floats.push({ o: p, y, sp: rand(0.35, 0.6), ph: rand(0, 6), spin: 0.003 })
       }
+      // The upper-left gutter is kept clear for the post's "On this page" rail (PostToc),
+      // so the left-side objects cluster around the moon instead.
       planet(9.0, 2.9, -3, 0.85, 0xb39bff, 0x6fb4ff) // ringed purple, upper-right
-      planet(-9.2, 2.6, -3.5, 0.5, 0x5fe3d3)         // teal, upper-left
+      planet(-10.2, -5.7, -3.5, 0.5, 0x5fe3d3)       // teal, lower-left, under the moon
 
       const acol = [0x6fb4ff, 0xb39bff, 0xfdf6ec, 0xffb05c, 0xff6fd8, 0x5fe3d3]
       ;([
-        [-7.6, 0.4, -1, 0.28, 3],
+        [-7.3, -5.2, -1, 0.28, 3],
         [8.0, -0.6, -2, 0.24, 1],
         [-8.4, -1.6, -0.5, 0.2, 5],
         [7.7, 1.4, -1.5, 0.22, 0],

@@ -1,9 +1,11 @@
 import { notFound } from 'next/navigation'
 import { CustomMDX } from 'app/components/mdx'
-import { formatDate, getBlogPosts } from 'app/blog/utils'
+import { formatDate, getBlogPosts, getHeadings } from 'app/blog/utils'
 import { baseUrl } from 'app/sitemap'
 import SpaceBackdrop from 'app/components/SpaceBackdrop'
 import SpaceDecor from 'app/components/SpaceDecor'
+import PostOverview from 'app/components/PostOverview'
+import PostToc from 'app/components/PostToc'
 
 type PageProps = {
   params: Promise<{ slug: string }>
@@ -56,12 +58,15 @@ export default async function Blog({ params }: PageProps) {
     notFound()
   }
 
+  const headings = getHeadings(post.content)
+
   return (
     <>
       {/* Same fixed space backdrop + side decor as the homepage — for continuity.
           Both are position:fixed, so they're identical on every page regardless of length. */}
       <SpaceBackdrop />
       <SpaceDecor />
+      <PostToc headings={headings} category={post.metadata.category} />
       <section className="sp-article-wrap">
         <script
           type="application/ld+json"
@@ -92,6 +97,7 @@ export default async function Blog({ params }: PageProps) {
           {formatDate(post.metadata.publishedAt)}
         </p>
         <h1 className="sp-article-title">{post.metadata.title}</h1>
+        <PostOverview meta={post.metadata} headings={headings} />
         <article className="prose sp-prose">
           <CustomMDX source={post.content} />
         </article>

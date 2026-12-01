@@ -674,6 +674,9 @@ html { scroll-behavior: smooth; }
 .sp-article-wrap {
   position: relative;
   z-index: 1;
+  /* width:100% keeps the column at the screen width on phones: as an auto-margined flex
+     item it would otherwise size to its widest unwrappable content (e.g. a results table) */
+  width: 100%;
   max-width: 720px;
   margin: 0 auto;
   padding: 30px clamp(22px, 3vw, 40px) 48px;
@@ -870,6 +873,210 @@ html { scroll-behavior: smooth; }
 @media (max-width: 640px) {
   .sp-flow { flex-direction: column; }
   .sp-flow-arrow { transform: rotate(90deg); }
+}
+
+/* ===== Post "At a glance" card (PostOverview) + left rail (PostToc) =====
+   Both take the post's category colour as --acc. */
+.sp-ov-code, .sp-toc-code { --acc: var(--code); }
+.sp-ov-design, .sp-toc-design { --acc: var(--design); }
+
+.prose.sp-prose h2,
+.prose.sp-prose h3,
+.sp-ov { scroll-margin-top: 28px; }
+
+.sp-ov {
+  margin: 0 0 30px;
+  padding: 18px 20px 20px;
+  border-radius: 12px;
+  background: rgba(245, 243, 255, 0.04);
+  border: 1px solid rgba(245, 243, 255, 0.1);
+  border-left: 3px solid var(--acc);
+}
+.sp-ov-eyebrow {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.sp-ov-tldr {
+  margin: 6px 0 0;
+  font-size: 1.04rem;
+  line-height: 1.55;
+  font-weight: 500;
+  color: #f4f1fb;
+}
+
+.sp-ov-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 16px 0 0;
+}
+.sp-ov-facts > div { flex: 1 1 140px; min-width: 0; }
+.sp-ov-facts > div.is-role { flex: 2 1 220px; }
+.sp-ov-facts dt,
+.sp-ov-jump-k,
+.sp-toc-k {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sp-text2);
+}
+.sp-ov-facts dd {
+  margin: 3px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--sp-text);
+}
+
+.sp-ov-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-ov-tools li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  color: #e7e1fb;
+  background: rgba(245, 243, 255, 0.06);
+  border: 1px solid rgba(245, 243, 255, 0.12);
+}
+
+.sp-ov-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-ov-stats li {
+  padding: 11px 13px 12px;
+  border-radius: 10px;
+  background: rgba(10, 8, 26, 0.55);
+  border: 1px solid rgba(245, 243, 255, 0.08);
+}
+.sp-ov-stat {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--acc);
+  font-variant-numeric: tabular-nums;
+}
+.sp-ov-stat-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--sp-text2);
+}
+
+.sp-ov-points {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-ov-points li {
+  position: relative;
+  margin: 6px 0 0;
+  padding-left: 16px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(245, 243, 255, 0.82);
+}
+.sp-ov-points li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--acc);
+}
+
+.sp-ov-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(245, 243, 255, 0.08);
+}
+.sp-ov-jump-k { margin-right: 4px; }
+.sp-ov-jump a {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: #d8d1f5;
+  text-decoration: none;
+  border: 1px solid rgba(245, 243, 255, 0.14);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.sp-ov-jump a:hover { color: #fff; border-color: var(--acc); }
+
+/* Left rail: fixed in the left gutter beside the 720px article, wide screens only.
+   Where it shows, the card's "Jump to" row is redundant, so it hides. */
+.sp-toc { display: none; }
+@media (min-width: 1240px) {
+  .sp-ov-jump { display: none; }
+  .sp-toc {
+    display: block;
+    position: fixed;
+    z-index: 2;
+    top: 104px;
+    left: calc(50% - 360px - 24px - 196px);
+    width: 196px;
+    max-height: calc(100vh - 128px);
+    overflow-y: auto;
+    padding: 14px 14px 14px 12px;
+    border-radius: 14px;
+    background: rgba(12, 10, 30, 0.72);
+    border: 1px solid rgba(245, 243, 255, 0.08);
+    backdrop-filter: blur(8px);
+  }
+}
+.sp-toc-k { margin: 0 0 8px 2px; }
+.sp-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-toc > ol { border-left: 1px solid rgba(245, 243, 255, 0.12); }
+.sp-toc a {
+  display: block;
+  position: relative;
+  margin-left: -1px;
+  padding: 5px 0 5px 12px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--sp-text2);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.sp-toc a:hover { color: #f4f1fb; }
+.sp-toc a.is-active {
+  color: #fff;
+  border-left-color: var(--acc);
+}
+.sp-toc a.is-parent { color: #f4f1fb; }
+.sp-toc-subs a {
+  padding-left: 22px;
+  font-size: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-toc a, .sp-ov-jump a { transition: none; }
 }
 
 

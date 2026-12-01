@@ -3,11 +3,13 @@ title: "Last Light"
 publishedAt: "2025-12-02"
 category: "design"
 summary: "A color-reactive first-person Unreal Engine 5 game where the Sun dictates danger."
+tldr: "A first-person Unreal Engine 5 game where the Sun's color sets the danger: enemies, effects, stamina and the HUD all react to it."
+role: "Game design and development"
+tools: "Unreal Engine 5, Niagara"
+highlights: "Four Sun states drive enemy AI, effects and stamina | Event-driven lighting, with no per-tick polling | An Eye Monster that tracks, teleports and escalates with the Sun"
 image: "/images/last-light/last-light-still.jpg"
 video: "/images/last-light/last-light-demo.mp4"
 ---
-
-# Last Light
 
 **Last Light** is a first-person UE5 project built around a dynamic global lighting system.  
 The Sun cycles through different emissive color states that drive enemy behavior, environmental effects, movement constraints, and UI feedback.
@@ -23,7 +25,6 @@ The Sun cycles through different emissive color states that drive enemy behavior
   controls 
   style={{ width: "100%", borderRadius: "8px" }} 
 />
-
 
 ## Core Mechanics
 
@@ -50,7 +51,6 @@ Each color triggers a different gameplay state:
 - Angels spawn  
 - Hidden paths briefly revealed  
 
-
 ## Movement & Stamina
 
 ### Sprinting
@@ -58,7 +58,6 @@ Each color triggers a different gameplay state:
 - Speed increases tension in Yellow/Red states  
 - Stamina drains faster in danger  
 - Low stamina produces visual distortion  
-
 
 ## AI Systems
 

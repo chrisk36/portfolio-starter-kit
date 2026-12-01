@@ -1,7 +1,12 @@
 import fs from 'fs'
 import path from 'path'
 
+import { slugify, stripMarkdown } from './slug'
+
 export type Category = 'design' | 'code'
+
+/** One "at a glance" highlight: a stat tile (`98% :: less time`) or a plain point. */
+export type Highlight = { stat?: string; label: string }
 
 export type Metadata = {
   title: string
@@ -10,6 +15,43 @@ export type Metadata = {
   category: Category
   image?: string
   video?: string
+  // "At a glance" card at the top of the post (all optional; empty fields are hidden)
+  tldr?: string // one or two sentences; falls back to `summary`
+  role?: string
+  timeline?: string
+  team?: string
+  tools?: string // comma-separated, shown as chips
+  highlights?: string // ` | `-separated; `stat :: label` renders as a stat tile
+}
+
+/** A section heading in a post, for the jump links and the left rail. */
+export type Heading = { depth: 2 | 3; text: string; id: string }
+
+export function parseHighlights(raw?: string): Highlight[] {
+  if (!raw) return []
+  return raw
+    .split(' | ')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const [stat, ...rest] = item.split(' :: ')
+      return rest.length ? { stat: stat.trim(), label: rest.join(' :: ').trim() } : { label: item }
+    })
+}
+
+/** `##` and `###` headings in source order (skipping fenced code), with the ids MDX gives them. */
+export function getHeadings(content: string): Heading[] {
+  const out: Heading[] = []
+  let inFence = false
+  for (const line of content.split('\n')) {
+    if (/^\s*```/.test(line)) inFence = !inFence
+    if (inFence) continue
+    const m = /^(#{2,3})\s+(.+?)\s*#*\s*$/.exec(line)
+    if (!m) continue
+    const text = stripMarkdown(m[2])
+    out.push({ depth: m[1].length as 2 | 3, text, id: slugify(text) })
+  }
+  return out
 }
 
 function parseFrontmatter(fileContent: string) {
@@ -47,6 +89,12 @@ function parseFrontmatter(fileContent: string) {
     category,
     image: raw.image,
     video: raw.video,
+    tldr: raw.tldr,
+    role: raw.role,
+    timeline: raw.timeline,
+    team: raw.team,
+    tools: raw.tools,
+    highlights: raw.highlights,
   }
 
   // Optional: stronger validation if you want
