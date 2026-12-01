@@ -1,0 +1,178 @@
+---
+title: "Parlor — Party Games, Built with Claude Code"
+publishedAt: "2026-11-30"
+category: "code"
+summary: "Six real-time multiplayer party games on one Node server, built by directing teams of Claude Code agents: spec-first briefs, builders paired with adversarial checkers, and a screenshot review loop for games I couldn't playtest alone."
+image: "/images/parlor/cover.jpg"
+---
+
+# Parlor
+
+**Multiplayer party games · Built with Claude Code · Nov 2026**
+
+Parlor started because my friends and I wanted to play the games from *The Devil's Plan*, Netflix's strategy game show, ourselves. I had already built two of them as separate one-off sites. Parlor is what they grew into: one site, six games, real-time rooms you join with a 4-letter code, all running on a single free server. We've played it together, which is the whole point.
+
+It's also the project where I learned to use Claude Code less like an autocomplete and more like a team I was leading.
+
+<figure>
+  <img src="/images/parlor/cover.jpg" alt="The Parlor home page: six game covers, each in its own visual identity" />
+  <figcaption>The six games. Each one gets its own look, drawn from its real pieces, inside one shared black, grey and red system.</figcaption>
+</figure>
+
+---
+
+## The games
+
+<table className="sp-wrap">
+<thead>
+<tr><th>Game</th><th>Players</th><th>The idea</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Overload</strong></td><td>2–12</td><td>Add weights to three scales. Whoever tips one to 13 loses points.</td></tr>
+<tr><td><strong>Hidden Code</strong></td><td>1–8</td><td>Find the 4 cards that match every clue. First correct guess wins.</td></tr>
+<tr><td><strong>Twenty or One</strong></td><td>2–8</td><td>Bet on your cards, then build an equation closest to 20 or to 1.</td></tr>
+<tr><td><strong>Called Shot</strong></td><td>2–8</td><td>Bet on your hand, and call out other players' hands to knock them down.</td></tr>
+<tr><td><strong>Hold Out</strong></td><td>3–8</td><td>Hold a button longer than everyone, from a time bank nobody can see.</td></tr>
+<tr><td><strong>Lowest Alone</strong></td><td>3–8</td><td>Play the lowest number that nobody else plays.</td></tr>
+</tbody>
+</table>
+
+**Under the hood:**
+- **One Node process** (Express + Socket.IO) on one free Render instance serves every game. Each room is its own Socket.IO room, so nobody receives another room's traffic.
+- **Server-authoritative engines.** Every shuffle, timer and hidden card lives on the server, and each player receives only what they're allowed to see. Countdowns are absolute server times.
+- **Deterministic by design.** Engines never touch `Date.now()` or `Math.random()`; they're handed a clock and a seeded random generator, so whole matches replay exactly in tests.
+- **A shared room system:** codes, seats, host handoff, a 30-second reconnect grace, and a rulebook drawer that never pauses or hides the game.
+
+<div className="sp-shots">
+  <figure>
+    <img src="/images/parlor/overload.jpg" alt="Overload play screen" loading="lazy" />
+    <figcaption><strong>Overload</strong>: brass balances measured against a 13 rod.</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/parlor/hidden-code.jpg" alt="Hidden Code play screen" loading="lazy" />
+    <figcaption><strong>Hidden Code</strong>: the real cards in their real colours, with typed clues.</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/parlor/twenty-or-one.jpg" alt="Twenty or One showdown" loading="lazy" />
+    <figcaption><strong>Twenty or One</strong>: chalk equations, scored on a 1-to-20 line.</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/parlor/called-shot.jpg" alt="Called Shot showdown" loading="lazy" />
+    <figcaption><strong>Called Shot</strong>: steel plates under a scope; called hands are struck out.</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/parlor/hold-out.jpg" alt="Hold Out auction" loading="lazy" />
+    <figcaption><strong>Hold Out</strong>: one clock, one button. Everything else fades while you hold.</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/parlor/lowest-alone.jpg" alt="Lowest Alone round result" loading="lazy" />
+    <figcaption><strong>Lowest Alone</strong>: duplicates get struck, the lowest number played once gets the stamp.</figcaption>
+  </figure>
+</div>
+
+---
+
+## How I built it with Claude Code
+
+Parlor was built with Claude Code from end to end. My role was closer to tech lead and design director than typist: I wrote the specs, set the quality bar, decided how the work was split and checked, and reviewed every round. It was iterative. My feedback changed the direction several times, and each piece of it became a rule the next round of agents had to follow.
+
+<table>
+<thead>
+<tr><th>In about a day</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td>Games</td><td>2 standalone sites → <strong>6 games on one platform</strong></td></tr>
+<tr><td>Agents</td><td><strong>36</strong>, across 4 parallel workflow runs</td></tr>
+<tr><td>Tests</td><td>~50 → <strong>450+</strong></td></tr>
+<tr><td>Screenshots reviewed</td><td><strong>161</strong>, every state of every game</td></tr>
+<tr><td>Commits</td><td>68, one per game or concern</td></tr>
+</tbody>
+</table>
+
+Five things made it work.
+
+### 1. Spec first, with assumptions said out loud
+
+I started from written briefs, not one-line prompts: a build order (shared rooms → rules system → restyle the existing games → new games one at a time) and the full rules for every game. One instruction did a lot of work:
+
+> Where a rule is underspecified, propose the simplest playable version and list your assumptions before implementing.
+
+That turned ambiguity into a checklist I could approve or correct before any code existed. I approved most of it and caught one that was wrong: Called Shot's high-card calls started at 6. With six cards, a high-card hand needs six different values and no five in a row, so its top card is at least 7. A call on "6 high" could never land. That fix went into the spec as a binding decision, and the checker later proved it with a test.
+
+### 2. Builders paired with adversarial checkers
+
+The new games were built by parallel agents, each locked to its own game folder so they could run at the same time without stepping on each other. Every builder was followed by a *fresh* agent whose only job was to assume the builder was wrong.
+
+<div className="sp-flow">
+  <div className="sp-flow-step is-me">
+    <span className="sp-flow-k">Me</span>
+    <span className="sp-flow-t">Brief + rules</span>
+    <span className="sp-flow-d">Game rules, approved assumptions, the quality bar in CLAUDE.md</span>
+  </div>
+  <span className="sp-flow-arrow" aria-hidden="true">→</span>
+  <div className="sp-flow-step">
+    <span className="sp-flow-k">Per game</span>
+    <span className="sp-flow-t">Builder</span>
+    <span className="sp-flow-d">Engine, rules text, play screen and tests; plays a full match</span>
+  </div>
+  <span className="sp-flow-arrow" aria-hidden="true">→</span>
+  <div className="sp-flow-step is-check">
+    <span className="sp-flow-k">Fresh agent</span>
+    <span className="sp-flow-t">Checker</span>
+    <span className="sp-flow-d">Assumes bugs: a test per rule, fuzzing, leak scans, fixes</span>
+  </div>
+  <span className="sp-flow-arrow" aria-hidden="true">→</span>
+  <div className="sp-flow-step is-me">
+    <span className="sp-flow-k">Back to me</span>
+    <span className="sp-flow-t">Integrate</span>
+    <span className="sp-flow-d">Shared problems come back up, never patched locally</span>
+  </div>
+</div>
+
+The checkers didn't trust the builders' reports or their tests. They wrote a targeted test for every rule in the brief, threw thousands of random and garbage actions at each engine to make sure nothing crashed and chips were never created or lost, and read every player's view at every step of whole matches, looking for hidden information that shouldn't be there.
+
+They found real bugs. The best one was in **Hold Out**, a game that depends on not knowing who has let go of their button. The server was sending everyone an update whenever *anything* changed, so even though the content was hidden, the timing of an update gave away that someone had just pressed or released. The fix: a player only gets a new state when their own view changes. The checkers also caught a validation hole in Called Shot's surplus split and a click handler in Hidden Code colliding with a page attribute.
+
+### 3. A review loop for games I couldn't playtest alone
+
+Party games need three to eight people, and I'm one. So I asked for screenshots of every state of every game. Each agent drove several headless Chrome windows at once with Playwright, one per player, played full matches through to the results screen, and captured every phase: **161 captioned screenshots** on one gallery page. That page became how I reviewed the work.
+
+<figure>
+  <img src="/images/parlor/review-gallery.jpg" alt="The screenshot gallery: every game's states, side by side with captions" loading="lazy" />
+  <figcaption>The review gallery: every phase of every game, captioned, with the busiest screens checked again at a smaller desktop size.</figcaption>
+</figure>
+
+Then a read-only **critic agent** looked at all 161 screenshots side by side and listed every inconsistency: different label styles, uneven button heights, misaligned numbers, wrapped labels. It also said which file each fix belonged in, and a final round of agents fixed them in parallel. Some checks didn't need eyes at all: on every play screen the agents measured the page height to prove nothing scrolls during play.
+
+### 4. Iterating on taste
+
+The look went through several rounds: a midnight palette, then black, grey and red, then more colour through each game's own identity. The note that changed the most was about meaning, not style:
+
+> Don't just add themes for no reason, like "the cipher room." They should make sense, and they should be implemented visually as well as verbally.
+
+After that, every identity came from the game's real pieces. Hidden Code shows the actual cards you picked in their actual colours, Overload's table is ruled like a balance, Called Shot frames the table in a scope, and Twenty or One is chalk on slate. I used Anthropic's frontend-design skill to push past templated defaults. Other notes became hard constraints: no scrolling during play, no instructional text on play screens (all rules live in the rulebook), red only for what's at stake. I still found some bugs by hand. Clearing your name kept the last deleted letter as your username.
+
+### 5. Turning feedback into a system
+
+Every round of feedback went into the repo's `CLAUDE.md` as a standing rule, so each new agent started from everything I'd already said instead of from zero. Some rules became tests: one fails if a raw colour value shows up anywhere outside the theme files.
+
+At the end I had the workflows saved into the repo so they can be rerun by name:
+
+- **`build-game`**: builder and adversarial checker per game
+- **`identity-pass`**: visual identity and no-scroll layout, then an independent review that recaptures the gallery
+- **`polish`**: every screen polished in parallel, then the critic
+- **`game-checker`** and **`ui-critic`**: one-off agents for spot checks
+
+Adding a seventh game is now: register it, run `build-game`, `identity-pass`, `polish`.
+
+### What I'd do differently
+
+I changed the shared theme while the game agents were mid-build, and that caused rework. Lesson learned: freeze the shared contracts (theme, components, the game API) *before* fanning out, and keep parallel agents strictly in their own folders. I also learned to read time estimates on long agent runs as optimistic.
+
+---
+
+**Built with:** Node 22 · Express · Socket.IO · Vanilla JS + CSS · node:test · Playwright · Render · Claude Code (multi-agent workflows, custom subagents, skills)
+
+**Code:** [GitHub Repository](https://github.com/chrisk36/puzzle_games)
+
+*Overload and Hidden Code are fan versions of Heavy 13 and Secret Code from* The Devil's Plan *Season 3; the other four games are inspired by the show's format. Unofficial fan project, not affiliated with Netflix.*

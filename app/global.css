@@ -761,10 +761,115 @@ html { scroll-behavior: smooth; }
 }
 .prose.sp-prose blockquote {
   color: var(--sp-text2);
-  border-color: rgba(179, 155, 255, 0.4);
+  border-left: 3px solid rgba(179, 155, 255, 0.55);
+  margin: 1.25rem 0;
+  padding: 2px 0 2px 16px;
+}
+.prose.sp-prose blockquote p {
+  margin: 0;
+  color: #e7e1fb;
+  font-style: italic;
 }
 .prose.sp-prose hr {
   border-color: rgba(245, 243, 255, 0.12);
+}
+
+/* Tables in posts: padded cells and hairline rows (raw <table> or the <Table> component). */
+.prose.sp-prose table {
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.92rem;
+}
+.prose.sp-prose th,
+.prose.sp-prose td {
+  text-align: left;
+  padding: 7px 18px 7px 0;
+  border-bottom: 1px solid rgba(245, 243, 255, 0.1);
+  color: rgba(245, 243, 255, 0.82);
+  vertical-align: top;
+}
+.prose.sp-prose th {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sp-text2);
+}
+/* Opt-in: let long cells wrap instead of scrolling sideways. */
+.prose.sp-prose table.sp-wrap { white-space: normal; }
+.prose.sp-prose table.sp-wrap td:first-child { white-space: nowrap; }
+
+/* Captioned images and a two-up screenshot grid. */
+.prose.sp-prose figure { margin: 1.5rem 0; }
+.prose.sp-prose figure img {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 243, 255, 0.1);
+}
+.prose.sp-prose figcaption {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--sp-text2);
+}
+.sp-shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+  margin: 1.5rem 0;
+}
+.prose.sp-prose .sp-shots figure { margin: 0; }
+@media (max-width: 560px) {
+  .sp-shots { grid-template-columns: 1fr; }
+}
+
+/* A left-to-right process diagram: numbered steps joined by arrows, stacking on phones. */
+.sp-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 1.5rem 0;
+}
+.sp-flow-step {
+  flex: 1 1 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(245, 243, 255, 0.04);
+  border: 1px solid rgba(245, 243, 255, 0.1);
+  border-top: 2px solid var(--code);
+}
+.sp-flow-step.is-check { border-top-color: var(--pop-pink); }
+.sp-flow-step.is-me { border-top-color: var(--warm); }
+.sp-flow-k {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sp-text2);
+  margin-bottom: 4px;
+}
+.sp-flow-t {
+  display: block;
+  font-weight: 600;
+  color: #f4f1fb;
+  line-height: 1.3;
+}
+.sp-flow-d {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: rgba(245, 243, 255, 0.7);
+}
+.sp-flow-arrow {
+  align-self: center;
+  color: var(--sp-text2);
+  font-size: 1.1rem;
+}
+@media (max-width: 640px) {
+  .sp-flow { flex-direction: column; }
+  .sp-flow-arrow { transform: rotate(90deg); }
 }
 
 
