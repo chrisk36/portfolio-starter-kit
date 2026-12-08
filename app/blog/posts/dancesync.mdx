@@ -1,0 +1,165 @@
+---
+title: "DanceSync — AI Dance Coaching App"
+publishedAt: "2026-12-08"
+category: "code"
+summary: "A computer-vision app that lines a dance cover up against a reference video by its music, scores how closely the moves match, and coaches the dancer on what to fix. Built by a team of three for Penn's computer vision course."
+tldr: "Upload a reference dance and your cover. DanceSync aligns them by their music, scores the match from body poses, and tells you where you fell out of sync, which limb did it and how to fix it."
+role: "Pose estimation, motion scoring, flagging, freestyle detection, coaching and evaluation"
+timeline: "Oct – Dec 2026"
+team: "3-person team"
+tools: "Python, FastAPI, React, TypeScript, MediaPipe, NumPy/SciPy, FFmpeg, Claude API"
+image: "/images/dancesync/cover.png"
+highlights: "93% → 15% :: incorrectly labelled frames, across 15 real dance covers | 174 :: tests passing | 14/14 :: test clips aligned to within one frame"
+---
+
+When you learn a TikTok or K-pop dance from a video and film yourself doing it, you can usually tell something is off. What you can't tell is where, which limb, or how to fix it. Existing apps hand you a single number.
+
+DanceSync takes a reference video and your cover, and gives you a 0–100 match score, the exact moments you fall out of sync, the body parts responsible, and coaching on what to change. I built it with Wei Wei Chao and Natalie Lim as our final project for CIS 4810, Penn's computer vision course. All three of us dance, which is why we wanted it to exist.
+
+<figure>
+  <img src="/images/dancesync/logo.png" alt="The app's logo: a purple pulse-line icon beside the word sync, with a MODE tag" style={{maxWidth: '348px'}} />
+</figure>
+
+---
+
+## What it does
+
+- **Lines the videos up for you.** Drop in two videos, or a public TikTok link. They're synchronised by their soundtracks, so frame N of one is the same beat as frame N of the other.
+- **Scores the dancing, not the filming.** Camera distance, body size, where you stand, whether you danced mirrored and a slightly early or late hit don't cost points.
+- **Shows where it went wrong.** A side-by-side, frame-locked player with skeleton overlays, a colour-coded timeline, and a body-part heatmap. Click a flagged moment to replay it next to the reference.
+- **Coaches you.** Overall habits ("you are rushing throughout") and fixes for specific moments ("at 0:12, straighten your right arm and hit sharper").
+
+---
+
+## How it works
+
+<div className="sp-flow">
+  <div className="sp-flow-step">
+    <span className="sp-flow-k">Audio</span>
+    <span className="sp-flow-t">Align</span>
+    <span className="sp-flow-d">Cross-correlate the two soundtracks, trim both clips to their overlap at 30 fps</span>
+  </div>
+  <span className="sp-flow-arrow" aria-hidden="true">→</span>
+  <div className="sp-flow-step is-me">
+    <span className="sp-flow-k">Vision</span>
+    <span className="sp-flow-t">Pose</span>
+    <span className="sp-flow-d">MediaPipe tracks 13 joints per frame; centred on the hips, scaled by torso length</span>
+  </div>
+  <span className="sp-flow-arrow" aria-hidden="true">→</span>
+  <div className="sp-flow-step is-me">
+    <span className="sp-flow-k">Maths</span>
+    <span className="sp-flow-t">Score</span>
+    <span className="sp-flow-d">Compare 12 limb directions per frame, with mirror, timing and motion handling</span>
+  </div>
+  <span className="sp-flow-arrow" aria-hidden="true">→</span>
+  <div className="sp-flow-step is-me">
+    <span className="sp-flow-k">Segments</span>
+    <span className="sp-flow-t">Flag</span>
+    <span className="sp-flow-d">Find out-of-sync stretches and the two body parts most responsible</span>
+  </div>
+  <span className="sp-flow-arrow" aria-hidden="true">→</span>
+  <div className="sp-flow-step is-check">
+    <span className="sp-flow-k">Claude</span>
+    <span className="sp-flow-t">Coach</span>
+    <span className="sp-flow-d">Measured facts in, cited tips out, every tip checked against the facts</span>
+  </div>
+</div>
+
+Each stage hands the next one a JSON file defined in a shared contract, so the three of us could build and test our parts separately. Wei Wei owned audio alignment and Natalie led the interface. I owned pose estimation, scoring and flagging, and also worked on freestyle detection, the coaching step and the evaluation. The highlighted steps above are the ones I owned.
+
+**Audio alignment.** The app computes an onset envelope for each soundtrack and cross-correlates them to find the time offset. Dance music repeats every bar, so a wrong offset can look almost as good as the right one. Confidence is measured against the next-best peak at least 0.5 s away, and low-confidence matches are flagged for review instead of trusted.
+
+**Pose and normalisation.** MediaPipe PoseLandmarker extracts landmarks for every frame. We keep 13 joints (nose, shoulders, elbows, wrists, hips, knees, ankles), drop low-confidence ones and interpolate short gaps. Coordinates are centred on the hips and scaled by torso length, which removes differences in camera distance and body size. Poses are cached, so changing the scoring never re-runs pose estimation.
+
+**Scoring.** Each frame compares 12 limb directions as unit vectors. An error of 15° or less is free, and a limb scores zero at 45°. The limb scores roll up into a frame score and six body-part scores.
+
+**Flagging.** Stretches where the smoothed score stays below 60 for at least 0.3 s are flagged, each with a severity and its two worst body parts.
+
+<figure>
+  <img src="/images/dancesync/timeline.png" alt="A score-over-time plot for one comparison, with the smoothed score dipping below the threshold of 60 in three shaded out-of-sync stretches" loading="lazy" />
+  <figcaption>The pipeline's debug view of one comparison: per-frame score in grey, smoothed score in blue, the 60-point threshold, and the stretches that got flagged in red.</figcaption>
+</figure>
+
+---
+
+## Making the score fair
+
+Our first version compared limb directions frame by frame and nothing else. It scored a video against itself perfectly, and failed at almost everything a real dancer would care about. A mirrored copy of the same video scored 68. A three-frame slip cost 14 points. On real covers, 93% of frames were labelled incorrectly.
+
+Most of the project was working out why, one cause at a time.
+
+<table className="sp-wrap">
+<thead>
+<tr><th>Problem</th><th>What we did</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Body size and camera distance</strong></td><td>Scale every pose by torso length and compare limb <em>directions</em>, so it doesn't matter how tall you are or how far back the phone is.</td></tr>
+<tr><td><strong>Mirroring</strong></td><td>Dancers often learn from a mirrored video. Score the cover as filmed and as mirrored (x flipped, left and right swapped), and use the mirrored version only if it wins clearly, by more than 3 points.</td></tr>
+<tr><td><strong>Small timing slips</strong></td><td>Each reference frame may match a cover frame up to ±0.2 s away for free. The lag has to hold over a 0.5 s neighbourhood, because a wrong timing can match a single frame by luck but not a whole stretch. The chosen lag is kept, and becomes the rushing-or-dragging measurement.</td></tr>
+<tr><td><strong>Still limbs hiding mistakes</strong></td><td>Legs that barely move in an arm-driven dance match almost any upright pose and drag every score towards 80. Each limb is weighted by how much its direction varies in the reference.</td></tr>
+<tr><td><strong>Improvised sections</strong></td><td>Freestyle isn't a mistake. A stretch is left out of the score when the whole body mismatches for at least 2 s, no time shift or mirror flip explains it, the dancer is still moving, and the rest of the video scores at least 65. Users can also mark or reject these spans themselves.</td></tr>
+</tbody>
+</table>
+
+The important part was making the score more forgiving without making it meaningless. We built test cases by mirroring the reference and shifting it in time, and checked that the fixes helped only where they should:
+
+<table>
+<thead>
+<tr><th>Test case</th><th>First version</th><th>Final</th></tr>
+</thead>
+<tbody>
+<tr><td>Reference vs itself</td><td>100</td><td>100</td></tr>
+<tr><td>Reference vs mirrored copy</td><td>68.2</td><td>97.4</td></tr>
+<tr><td>Reference vs copy shifted 0.1 s</td><td>85.9</td><td>99.3</td></tr>
+<tr><td>Reference vs copy shifted 0.7 s</td><td>61.8</td><td>59.9</td></tr>
+<tr><td>Reference vs copy shifted 1.5 s</td><td>59.7</td><td>57.6</td></tr>
+</tbody>
+</table>
+
+A mirrored copy and a three-frame slip now score close to perfect. Copies that are 0.7 s and 1.5 s off fall well outside the tolerance and stay low, as they should.
+
+Across 15 real dance covers, the share of incorrectly labelled frames dropped from **93% to 15%**.
+
+To get that number we needed ground truth for every frame: was the dancer in sync here or not? I went through each cover and marked the in-sync and out-of-sync stretches by hand, and a Claude pass labelled the same videos independently. Where the two agreed, the label was accepted. Wherever they disagreed, I went back and checked the video frame by frame. A frame counts as incorrectly labelled when the app's verdict differs from that ground truth.
+
+---
+
+## Coaching you can trust
+
+A score and a red bar on a timeline still leave the dancer guessing. We wanted advice, and we didn't want a language model making things up about a video it had never seen.
+
+So the pipeline pairs deterministic scoring with Claude:
+
+1. **Measure first.** Every flagged moment is turned into measured facts with ids and numbers: timing beyond the tolerance, elbow and knee bend, how high the hands and knees reach, and limb speed against the reference (sharpness). For the whole performance there are facts for any constant timing offset, the weakest body parts and issues that keep recurring.
+2. **Send only the facts.** Claude never receives the videos. It gets skeleton-derived numbers: joint angles, timings and the facts built from them. Nobody's face or bedroom leaves the app.
+3. **Make it cite.** Each tip has to list the fact ids it relies on, and the prompt forbids mentioning anything else.
+4. **Check it.** A grounding check drops any tip that cites an unknown fact, a fact from a different moment, or a number that isn't in the facts it cites.
+5. **Fall back.** Dropped tips, and all advice if the API call fails, are replaced with rule-based sentences built from the same facts.
+
+Left and right always mean the dancer's own left and right, even when the cover was scored mirrored. When timing or mirroring explains a moment, only that cause is reported, so the coach doesn't pile on five symptoms of one mistake.
+
+---
+
+## Checking the work
+
+- **174 tests** cover the pipeline and server, including the fairness cases above and the grounding check.
+- **Audio alignment** landed within one frame on all 14 test clips: clean audio, simulated room noise, 0.95x and 1.05x playback speed, and real videos, with a mean offset error of 7.1 ms or less.
+- **Wrong matches get caught.** A clip aligned against an unrelated video came back with a confidence of 0.15, and the app flagged it for review instead of scoring it.
+
+---
+
+## What I learned
+
+Estimating poses accurately turned out to be the easy part. The hard part was deciding what *should* count as a mistake. Every fairness fix came from watching a score that was technically correct and obviously wrong to a dancer: a mirrored cover marked as a failure, a freestyle ending dragging down an otherwise clean run.
+
+I also came away convinced that the useful way to put a language model in a product like this is at the end of a pipeline that has already done the measuring. The model is good at turning "right elbow 40° more bent than the reference, 0.3 s late" into a sentence a dancer can act on. It shouldn't be the thing deciding whether the elbow was bent.
+
+**What's next:** group dances. With several people in frame, pose estimation can swap between dancers from one frame to the next, so the next step is persistent identity tracking and scores for how well a whole group moves together.
+
+---
+
+**Built with:** Python · FastAPI · MediaPipe · NumPy/SciPy · FFmpeg · React · TypeScript · Claude API · pytest
+
+**Code:** [GitHub Repository](https://github.com/chrisk36/dance_comparison_project)
+
+**Team:** Wei Wei Chao, Natalie Lim and Christian Kim
